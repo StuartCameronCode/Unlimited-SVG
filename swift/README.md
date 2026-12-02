@@ -123,3 +123,9 @@ reference drawing (1,836 tokens against the reference's 1,823) at bfloat16 decod
 | `decoder8bit`, `decoder4bit` | float32 | quantised | not measured | — | less |
 
 Encoding an image takes about 2 s in a Release build.
+
+### Known model limitation
+
+Small details inside other shapes can be dropped. On `assets/logo.png`, the white "du" inside the blue paw
+never appears: the official PyTorch model outputs the paw as one solid outline, both greedily and when
+sampled, and this port reproduces that exactly. It is how the model behaves, not a conversion error.
