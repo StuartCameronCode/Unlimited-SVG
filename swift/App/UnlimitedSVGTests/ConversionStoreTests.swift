@@ -116,4 +116,16 @@ final class ConversionStoreTests: XCTestCase {
         XCTAssertEqual(AppSettings.load(from: defaults), settings)
         XCTAssertEqual(settings.generationOptions.temperature, 0.6)
     }
+
+    func testDroppedImageDataGetsDistinctFiles() throws {
+        let first = try DropLoader.writeTemporary(Data([1]), type: .png)
+        let second = try DropLoader.writeTemporary(Data([2]), type: .png)
+        defer {
+            try? FileManager.default.removeItem(at: first.deletingLastPathComponent())
+            try? FileManager.default.removeItem(at: second.deletingLastPathComponent())
+        }
+        XCTAssertNotEqual(first, second)
+        XCTAssertEqual(try Data(contentsOf: first), Data([1]))
+        XCTAssertEqual(try Data(contentsOf: second), Data([2]))
+    }
 }

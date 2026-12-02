@@ -34,7 +34,10 @@ enum DropLoader {
     }
 
     static func writeTemporary(_ data: Data, type: UTType) throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "Dropped Images")
+        // A folder per item: several images dropped at once load concurrently and would otherwise
+        // share a timestamped name and overwrite each other.
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "Dropped Images/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = "Pasted Image \(Date.now.formatted(.iso8601.time(includingFractionalSeconds: false)))"
             .replacingOccurrences(of: ":", with: ".")
