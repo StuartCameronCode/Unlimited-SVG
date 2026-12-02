@@ -8,7 +8,7 @@ A native Swift port of [`baidu/Unlimited-SVG`](https://huggingface.co/baidu/Unli
 | `Sources/UnlimitedSVGKit` | The model (SAM + CLIP DeepEncoder, projector, DeepSeek-V2 MoE decoder), preprocessing, generation |
 | `Sources/unlimited-svg` | `unlimited-svg` CLI |
 | `App/` | "Unlimited SVG" macOS app and its Finder service (XcodeGen `project.yml`, generated `.xcodeproj` committed) |
-| `scripts/` | `build-app.sh`, `install-app.sh` |
+| `scripts/` | `build-app.sh`, `install-app.sh`, `make-dmg.sh` |
 | `Tests/` | Unit tests and PyTorch parity tests |
 
 Requirements: an Apple Silicon Mac, macOS 14 or later, and Xcode 16 or later. The default precision needs
@@ -66,6 +66,11 @@ swift/scripts/install-app.sh   # builds Release, installs to ~/Applications, reg
   The service is only registered while the app is in `/Applications` or `~/Applications`. If it doesn't
   appear, run `/System/Library/CoreServices/pbs -update` or log out and back in.
 - The app isn't sandboxed (it writes beside your files) and is signed to run locally.
+
+To share a test build, `scripts/make-dmg.sh` creates `build/Unlimited-SVG-<version>.dmg`. It contains the app,
+an Applications shortcut to drag it onto, and a read-me. The app is ad-hoc signed and not notarised, so on
+another Mac, open it the first time with Control-click ▸ Open. If macOS says it's damaged, run
+`xattr -dr com.apple.quarantine "/Applications/Unlimited SVG.app"`.
 
 To change the project, edit `App/project.yml` and run `xcodegen generate` in `App/`.
 
