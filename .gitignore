@@ -35,3 +35,10 @@ log/
 Thumbs.db
 .vscode/
 .idea/
+
+# Swift / Xcode
+swift/.build/
+swift/.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate

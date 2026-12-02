@@ -1,0 +1,509 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0AC6A684A6A3E098557C8217 /* Panels.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF3B5D3527740503EAA8DFC /* Panels.swift */; };
+		12F2D7CCAB2FE8BECD5FF1E2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50A9D5DB11F8F86C8A9333D /* ContentView.swift */; };
+		1EABF44A50CB1408E62EAEA9 /* UnlimitedSVGApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28993474D858FF5AF9E4121 /* UnlimitedSVGApp.swift */; };
+		27D563A089EB0BD143E351C8 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DA898262C98F9FECA38E40F /* SettingsView.swift */; };
+		4BF42F8A389A099BB370D682 /* ConversionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0360C66FBC852BC1263E5802 /* ConversionStoreTests.swift */; };
+		5589E0469EC1C8F9DE4A9C97 /* UnlimitedSVGKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0FDB07EF0C2EA056F17483CB /* UnlimitedSVGKit */; };
+		8DEDD3ED5640238914D80CAC /* ConversionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5191C54920B00B74683E9CD4 /* ConversionStore.swift */; };
+		AA175B5471E39953DFE8BF56 /* ModelSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10A26B3CCCEDE58F6D96BB0 /* ModelSetupView.swift */; };
+		AF34C885483D880F198D6A46 /* UnlimitedSVGKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5500159D9616C966B73BE03D /* UnlimitedSVGKit */; };
+		C307A1AB084EDC91B74CE968 /* ServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5085DB8E977F19ECA3CD0339 /* ServiceProvider.swift */; };
+		DCDD8D718CA7A2C95D26EEAC /* DropLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340CE53C3F4739526691861E /* DropLoader.swift */; };
+		F600008144B5DB60320613D2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD7642CBFB14828E7A26B4FD /* Assets.xcassets */; };
+		F62EB8362E024BDEAE303D35 /* SVGWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4FA4B160A0A0D4E2A7E6D70 /* SVGWebView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1924E0BB9935A54B5DDF0CA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 20F88A26759DF8CBE1A8F555 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FDC9DC0E07AD22B680B427A9;
+			remoteInfo = UnlimitedSVG;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0360C66FBC852BC1263E5802 /* ConversionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionStoreTests.swift; sourceTree = "<group>"; };
+		1411B80E3445E70D4D7FE212 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		29F3A7E28C9BEA3F7A36A5A1 /* UnlimitedSVG.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UnlimitedSVG.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		340CE53C3F4739526691861E /* DropLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropLoader.swift; sourceTree = "<group>"; };
+		5085DB8E977F19ECA3CD0339 /* ServiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceProvider.swift; sourceTree = "<group>"; };
+		5191C54920B00B74683E9CD4 /* ConversionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionStore.swift; sourceTree = "<group>"; };
+		948CDACA123537641D34A207 /* swift */ = {isa = PBXFileReference; lastKnownFileType = folder; name = swift; path = ..; sourceTree = SOURCE_ROOT; };
+		9BAC3A50F39082F3FF01ADE5 /* UnlimitedSVG.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = UnlimitedSVG.entitlements; sourceTree = "<group>"; };
+		9DA898262C98F9FECA38E40F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A4FA4B160A0A0D4E2A7E6D70 /* SVGWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SVGWebView.swift; sourceTree = "<group>"; };
+		AD7642CBFB14828E7A26B4FD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10A26B3CCCEDE58F6D96BB0 /* ModelSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSetupView.swift; sourceTree = "<group>"; };
+		B28993474D858FF5AF9E4121 /* UnlimitedSVGApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlimitedSVGApp.swift; sourceTree = "<group>"; };
+		CCF3B5D3527740503EAA8DFC /* Panels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panels.swift; sourceTree = "<group>"; };
+		D6CE684457E45D570D63B5DD /* UnlimitedSVGTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = UnlimitedSVGTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F50A9D5DB11F8F86C8A9333D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7CCC240F740355B15C2DB5F3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5589E0469EC1C8F9DE4A9C97 /* UnlimitedSVGKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA85BCF776DF24FB305BCBBF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AF34C885483D880F198D6A46 /* UnlimitedSVGKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		265C5F0C592DB5E2D0C2A0B7 /* UnlimitedSVGTests */ = {
+			isa = PBXGroup;
+			children = (
+				0360C66FBC852BC1263E5802 /* ConversionStoreTests.swift */,
+			);
+			path = UnlimitedSVGTests;
+			sourceTree = "<group>";
+		};
+		705493606610D23BF38B3F6F /* UnlimitedSVG */ = {
+			isa = PBXGroup;
+			children = (
+				AD7642CBFB14828E7A26B4FD /* Assets.xcassets */,
+				F50A9D5DB11F8F86C8A9333D /* ContentView.swift */,
+				5191C54920B00B74683E9CD4 /* ConversionStore.swift */,
+				340CE53C3F4739526691861E /* DropLoader.swift */,
+				1411B80E3445E70D4D7FE212 /* Info.plist */,
+				B10A26B3CCCEDE58F6D96BB0 /* ModelSetupView.swift */,
+				CCF3B5D3527740503EAA8DFC /* Panels.swift */,
+				5085DB8E977F19ECA3CD0339 /* ServiceProvider.swift */,
+				9DA898262C98F9FECA38E40F /* SettingsView.swift */,
+				A4FA4B160A0A0D4E2A7E6D70 /* SVGWebView.swift */,
+				9BAC3A50F39082F3FF01ADE5 /* UnlimitedSVG.entitlements */,
+				B28993474D858FF5AF9E4121 /* UnlimitedSVGApp.swift */,
+			);
+			path = UnlimitedSVG;
+			sourceTree = "<group>";
+		};
+		797EF583DBC713921B57F7D0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				29F3A7E28C9BEA3F7A36A5A1 /* UnlimitedSVG.app */,
+				D6CE684457E45D570D63B5DD /* UnlimitedSVGTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A429CA3087071298BA89ADCA = {
+			isa = PBXGroup;
+			children = (
+				A440B0651A146BCA6EFA0927 /* Packages */,
+				705493606610D23BF38B3F6F /* UnlimitedSVG */,
+				265C5F0C592DB5E2D0C2A0B7 /* UnlimitedSVGTests */,
+				797EF583DBC713921B57F7D0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A440B0651A146BCA6EFA0927 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				948CDACA123537641D34A207 /* swift */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0B82011B6874693E6F69B6BE /* UnlimitedSVGTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C79F293E95DE2434045EBDAE /* Build configuration list for PBXNativeTarget "UnlimitedSVGTests" */;
+			buildPhases = (
+				5E8ACD0005C26FD7630FC15E /* Sources */,
+				7CCC240F740355B15C2DB5F3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				382E4227628C39B1A78B648E /* PBXTargetDependency */,
+			);
+			name = UnlimitedSVGTests;
+			packageProductDependencies = (
+				0FDB07EF0C2EA056F17483CB /* UnlimitedSVGKit */,
+			);
+			productName = UnlimitedSVGTests;
+			productReference = D6CE684457E45D570D63B5DD /* UnlimitedSVGTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		FDC9DC0E07AD22B680B427A9 /* UnlimitedSVG */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0B5587B6E4494B475E343908 /* Build configuration list for PBXNativeTarget "UnlimitedSVG" */;
+			buildPhases = (
+				35F7643833A59E05BB655E6A /* Sources */,
+				5721DBBCE00E06FB0BEE4D35 /* Resources */,
+				FA85BCF776DF24FB305BCBBF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = UnlimitedSVG;
+			packageProductDependencies = (
+				5500159D9616C966B73BE03D /* UnlimitedSVGKit */,
+			);
+			productName = UnlimitedSVG;
+			productReference = 29F3A7E28C9BEA3F7A36A5A1 /* UnlimitedSVG.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		20F88A26759DF8CBE1A8F555 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					FDC9DC0E07AD22B680B427A9 = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = D482F27B1B4DDDE4A557FB7F /* Build configuration list for PBXProject "UnlimitedSVG" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A429CA3087071298BA89ADCA;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E111479C9E0B6ED6EA3F9197 /* XCLocalSwiftPackageReference ".." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 797EF583DBC713921B57F7D0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FDC9DC0E07AD22B680B427A9 /* UnlimitedSVG */,
+				0B82011B6874693E6F69B6BE /* UnlimitedSVGTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5721DBBCE00E06FB0BEE4D35 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F600008144B5DB60320613D2 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		35F7643833A59E05BB655E6A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				12F2D7CCAB2FE8BECD5FF1E2 /* ContentView.swift in Sources */,
+				8DEDD3ED5640238914D80CAC /* ConversionStore.swift in Sources */,
+				DCDD8D718CA7A2C95D26EEAC /* DropLoader.swift in Sources */,
+				AA175B5471E39953DFE8BF56 /* ModelSetupView.swift in Sources */,
+				0AC6A684A6A3E098557C8217 /* Panels.swift in Sources */,
+				F62EB8362E024BDEAE303D35 /* SVGWebView.swift in Sources */,
+				C307A1AB084EDC91B74CE968 /* ServiceProvider.swift in Sources */,
+				27D563A089EB0BD143E351C8 /* SettingsView.swift in Sources */,
+				1EABF44A50CB1408E62EAEA9 /* UnlimitedSVGApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E8ACD0005C26FD7630FC15E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4BF42F8A389A099BB370D682 /* ConversionStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		382E4227628C39B1A78B648E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FDC9DC0E07AD22B680B427A9 /* UnlimitedSVG */;
+			targetProxy = B1924E0BB9935A54B5DDF0CA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2918D5853F3D3ADF92E584CD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4C51B371A6BAB997B65C6C8C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = UnlimitedSVG/UnlimitedSVG.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = UnlimitedSVG/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.unlimitedsvg.UnlimitedSVG;
+				PRODUCT_MODULE_NAME = UnlimitedSVGApp;
+				PRODUCT_NAME = "Unlimited SVG";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		A2A843EE54FA83273C3C319D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.unlimitedsvg.UnlimitedSVGTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Unlimited SVG.app/Contents/MacOS/Unlimited SVG";
+			};
+			name = Release;
+		};
+		BE34EC11E60609594E156481 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.unlimitedsvg.UnlimitedSVGTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Unlimited SVG.app/Contents/MacOS/Unlimited SVG";
+			};
+			name = Debug;
+		};
+		DAF532814177E754A3DF84CA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = UnlimitedSVG/UnlimitedSVG.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = UnlimitedSVG/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.unlimitedsvg.UnlimitedSVG;
+				PRODUCT_MODULE_NAME = UnlimitedSVGApp;
+				PRODUCT_NAME = "Unlimited SVG";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		E6A53AFE48E7CC2B19A77AC8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0B5587B6E4494B475E343908 /* Build configuration list for PBXNativeTarget "UnlimitedSVG" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DAF532814177E754A3DF84CA /* Debug */,
+				4C51B371A6BAB997B65C6C8C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C79F293E95DE2434045EBDAE /* Build configuration list for PBXNativeTarget "UnlimitedSVGTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BE34EC11E60609594E156481 /* Debug */,
+				A2A843EE54FA83273C3C319D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D482F27B1B4DDDE4A557FB7F /* Build configuration list for PBXProject "UnlimitedSVG" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2918D5853F3D3ADF92E584CD /* Debug */,
+				E6A53AFE48E7CC2B19A77AC8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E111479C9E0B6ED6EA3F9197 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0FDB07EF0C2EA056F17483CB /* UnlimitedSVGKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UnlimitedSVGKit;
+		};
+		5500159D9616C966B73BE03D /* UnlimitedSVGKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = UnlimitedSVGKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 20F88A26759DF8CBE1A8F555 /* Project object */;
+}
