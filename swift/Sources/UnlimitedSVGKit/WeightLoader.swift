@@ -15,15 +15,36 @@ public enum WeightLoadingError: LocalizedError {
 }
 
 /// Precision of the loaded weights.
+///
+/// The vision encoder is the precision-sensitive part: in bfloat16 its features drift enough
+/// that long SVGs diverge from the reference (for example, a logo degrading into 11k tokens of
+/// overdrawn paths). Every mode except `bfloat16` keeps it in float32.
 public enum WeightPrecision: String, Sendable, CaseIterable, Codable {
-    /// Checkpoint dtype (bfloat16).
-    case bfloat16
-    /// Full precision, mainly for parity tests against the PyTorch reference.
+    /// float32 vision encoder, bfloat16 decoder. The default: close to float32 quality at bfloat16 speed.
+    case float32Vision
+    /// Everything in float32; matches the PyTorch float32 reference token for token.
     case float32
-    /// bfloat16 vision, 8-bit decoder.
+    /// Everything in bfloat16 (the checkpoint dtype). Least memory, lowest fidelity.
+    case bfloat16
+    /// bfloat16 vision encoder, float32 decoder. For comparison only.
+    case float32Decoder
+    /// float32 vision encoder, 8-bit decoder.
     case decoder8bit
-    /// bfloat16 vision, 4-bit decoder.
+    /// float32 vision encoder, 4-bit decoder.
     case decoder4bit
+
+    public static let recommended = WeightPrecision.float32Vision
+}
+
+extension WeightPrecision {
+    func dtype(isVision: Bool) -> DType {
+        switch self {
+        case .float32: return .float32
+        case .float32Vision, .decoder8bit, .decoder4bit: return isVision ? .float32 : .bfloat16
+        case .float32Decoder: return isVision ? .bfloat16 : .float32
+        case .bfloat16: return .bfloat16
+        }
+    }
 }
 
 /// Converts the official PyTorch checkpoint into this module tree.
@@ -164,12 +185,15 @@ public enum WeightLoader {
 
     /// Builds the model and loads the checkpoint in `directory`.
     public static func loadModel(
-        from directory: URL, precision: WeightPrecision = .bfloat16
+        from directory: URL, precision: WeightPrecision = .recommended
     ) throws -> UnlimitedSVGModel {
         let config = try LanguageConfiguration.load(from: directory)
         let model = UnlimitedSVGModel(config)
-        let dtype: DType = precision == .float32 ? .float32 : .bfloat16
-        let weights = try sanitize(loadCheckpoint(from: directory), dtype: dtype)
+        var weights = try sanitize(loadCheckpoint(from: directory), dtype: .float32)
+        for (key, value) in weights where value.dtype.isFloatingPoint {
+            let target = precision.dtype(isVision: isVisionKey(key))
+            if value.dtype != target { weights[key] = value.asType(target) }
+        }
         try model.update(parameters: ModuleParameters.unflattened(weights), verify: [.all])
 
         switch precision {
@@ -179,6 +203,11 @@ public enum WeightLoader {
         }
         eval(model)
         return model
+    }
+
+    static func isVisionKey(_ key: String) -> Bool {
+        ["model.sam_model.", "model.vision_model.", "model.projector.", "model.image_newline",
+         "model.view_seperator"].contains { key.hasPrefix($0) }
     }
 
     static func quantizeDecoder(_ model: UnlimitedSVGModel, bits: Int) {

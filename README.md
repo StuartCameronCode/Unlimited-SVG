@@ -56,6 +56,12 @@ the long edge to 2048 pixels while preserving the aspect ratio, then center
 the image on a gray **2048 × 2048** canvas without tiling. Transparent pixels
 are composited onto white first, so images with alpha do not turn black.
 
+### Apple Silicon (MLX Swift)
+
+[`swift/`](swift/README.md) has a native MLX Swift port with an `unlimited-svg` CLI and a macOS app. Drop an
+image onto the app to see the original beside its SVG, or right-click images in Finder and choose
+**Services ▸ Convert to SVG**. No Python or CUDA is needed.
+
 ### Temperature
 
 Both examples run greedily by default (`do_sample=False` in Transformers,

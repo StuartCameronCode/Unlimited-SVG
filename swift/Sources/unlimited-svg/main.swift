@@ -14,7 +14,7 @@ let usage = """
       --download             Download baidu/Unlimited-SVG (~6.7 GB) if it isn't found.
       --temperature T        0 = greedy (default). 0.5–0.8 suits photos.
       --max-tokens N         Default 30000.
-      --precision P          bfloat16 (default), float32, decoder8bit, decoder4bit.
+      --precision P          float32Vision (default), float32, bfloat16, decoder8bit, decoder4bit.
       --raw PATH             Also write the raw model output.
       -q, --quiet            Don't stream the SVG to stderr.
     """
@@ -25,7 +25,7 @@ struct Options {
     var model: URL?
     var download = false
     var generation = GenerationOptions()
-    var precision = WeightPrecision.bfloat16
+    var precision = WeightPrecision.recommended
     var raw: URL?
     var quiet = false
 }

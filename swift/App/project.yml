@@ -1,0 +1,89 @@
+name: UnlimitedSVG
+options:
+  bundleIdPrefix: org.unlimitedsvg
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+packages:
+  UnlimitedSVGPackage:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  UnlimitedSVG:
+    type: application
+    platform: macOS
+    sources:
+      - UnlimitedSVG
+    dependencies:
+      - package: UnlimitedSVGPackage
+        product: UnlimitedSVGKit
+    info:
+      path: UnlimitedSVG/Info.plist
+      properties:
+        CFBundleDisplayName: Unlimited SVG
+        CFBundleName: Unlimited SVG
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.graphics-design
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: MIT License
+        NSPrincipalClass: NSApplication
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Image
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.image]
+        NSServices:
+          - NSMenuItem:
+              default: Convert to SVG
+            NSMessage: convertToSVG
+            NSPortName: Unlimited SVG
+            NSRequiredContext: {}
+            NSSendFileTypes: [public.image]
+            NSTimeout: "30000"
+    entitlements:
+      path: UnlimitedSVG/UnlimitedSVG.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_NAME: Unlimited SVG
+        PRODUCT_BUNDLE_IDENTIFIER: org.unlimitedsvg.UnlimitedSVG
+        PRODUCT_MODULE_NAME: UnlimitedSVGApp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: true
+        DEAD_CODE_STRIPPING: true
+  UnlimitedSVGTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - UnlimitedSVGTests
+    dependencies:
+      - target: UnlimitedSVG
+      - package: UnlimitedSVGPackage
+        product: UnlimitedSVGKit
+    settings:
+      base:
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Unlimited SVG.app/Contents/MacOS/Unlimited SVG"
+        CODE_SIGN_IDENTITY: "-"
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  UnlimitedSVG:
+    build:
+      targets:
+        UnlimitedSVG: all
+        UnlimitedSVGTests: [test]
+    test:
+      targets: [UnlimitedSVGTests]
+    run:
+      config: Debug
+    archive:
+      config: Release

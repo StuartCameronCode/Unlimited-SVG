@@ -19,6 +19,19 @@ public struct ConversionResult: Sendable {
     public var generateSeconds: Double
     public var extractionError: String?
 
+    public init(
+        svg: String?, rawOutput: String, tokenCount: Int, stopReason: StopReason,
+        encodeSeconds: Double = 0, generateSeconds: Double = 0, extractionError: String? = nil
+    ) {
+        self.svg = svg
+        self.rawOutput = rawOutput
+        self.tokenCount = tokenCount
+        self.stopReason = stopReason
+        self.encodeSeconds = encodeSeconds
+        self.generateSeconds = generateSeconds
+        self.extractionError = extractionError
+    }
+
     public var tokensPerSecond: Double {
         generateSeconds > 0 ? Double(tokenCount) / generateSeconds : 0
     }
@@ -31,7 +44,7 @@ public actor SVGConverter {
     private var model: UnlimitedSVGModel?
     private var tokenizer: (any Tokenizers.Tokenizer)?
 
-    public init(modelDirectory: URL, precision: WeightPrecision = .bfloat16) {
+    public init(modelDirectory: URL, precision: WeightPrecision = .recommended) {
         self.modelDirectory = modelDirectory
         self.precision = precision
     }

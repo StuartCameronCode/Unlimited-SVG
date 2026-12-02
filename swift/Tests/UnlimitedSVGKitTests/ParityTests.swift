@@ -88,10 +88,10 @@ final class ParityTests: XCTestCase {
                 let projectedError = relativeError(features.projected, reference["projected"]!)
                 let mergedError = relativeError(features.merged, reference["merged"]!)
                 print("\(name) relative error: sam \(samError) clip \(clipError) projected \(projectedError) merged \(mergedError)")
-                XCTAssertLessThan(samError, 1e-3, name)
-                XCTAssertLessThan(clipError, 1e-3, name)
-                XCTAssertLessThan(projectedError, 1e-3, name)
-                XCTAssertLessThan(mergedError, 1e-3, name)
+                XCTAssertLessThan(samError, 1e-4, name)
+                XCTAssertLessThan(clipError, 1e-4, name)
+                XCTAssertLessThan(projectedError, 1e-4, name)
+                XCTAssertLessThan(mergedError, 1e-4, name)
             }
             let projected = golden["projected"] as! [String: Any]
             assertClose(
@@ -136,25 +136,29 @@ final class ParityTests: XCTestCase {
         }
     }
 
-    /// bfloat16 is the default; it should agree with the reference on the opening tokens.
-    func testBFloat16GreedyPrefix() async throws {
-        let model = try model(.bfloat16)
+    /// The default precision should follow the float32 reference closely on both images.
+    func testRecommendedPrecisionGreedyPrefix() async throws {
+        let model = try model(.recommended)
         let tokenizer = try await tokenizer()
-        let golden = try Fixtures.json("diagram.json")
-        let expected = Array((golden["greedy_ids"] as! [Int]).prefix(32))
-        let features = model.encodeImage(try ImagePreprocessor.pixelValues(url: Fixtures.url("diagram.png")))
-        let embeddings = model.promptEmbeddings(
-            prompt: PromptTokens.svgPrompt(tokenizer: tokenizer), imageFeatures: features.merged)
-        var generated = [Int]()
-        SVGTokenGenerator(model: model, tokenizer: tokenizer).generate(
-            embeddings: embeddings, options: GenerationOptions(maxTokens: expected.count, stopAtSVGEnd: false)
-        ) { token, _ in
-            generated.append(token)
-            return true
+        for name in ["diagram", "logo"] {
+            let expected = try Fixtures.json("\(name).json")["greedy_ids"] as! [Int]
+            let image = name == "diagram"
+                ? Fixtures.url("diagram.png") : Fixtures.repositoryRoot.appending(path: "assets/logo.png")
+            let features = model.encodeImage(try ImagePreprocessor.pixelValues(url: image))
+            let embeddings = model.promptEmbeddings(
+                prompt: PromptTokens.svgPrompt(tokenizer: tokenizer), imageFeatures: features.merged)
+            var generated = [Int]()
+            SVGTokenGenerator(model: model, tokenizer: tokenizer).generate(
+                embeddings: embeddings,
+                options: GenerationOptions(maxTokens: expected.count, stopAtSVGEnd: false)
+            ) { token, _ in
+                generated.append(token)
+                return true
+            }
+            let matching = zip(generated, expected).prefix { $0 == $1 }.count
+            print("\(name): recommended precision matches the first \(matching) of \(expected.count) reference tokens")
+            XCTAssertEqual(matching, expected.count, name)
         }
-        let matching = zip(generated, expected).prefix { $0 == $1 }.count
-        print("bfloat16 matches the first \(matching) of \(expected.count) reference tokens")
-        XCTAssertGreaterThanOrEqual(matching, 16)
     }
 
     func testEndToEndProducesValidSVG() async throws {
