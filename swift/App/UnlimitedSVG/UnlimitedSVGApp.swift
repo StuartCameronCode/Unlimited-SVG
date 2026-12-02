@@ -88,6 +88,13 @@ struct AppCommands: Commands {
             .keyboardShortcut("s")
             .disabled(store.selectedJob?.svg == nil)
         }
+        CommandGroup(after: .saveItem) {
+            Button("Regenerate SVG") {
+                if let job = store.selectedJob { store.regenerate(job) }
+            }
+            .keyboardShortcut("r")
+            .disabled(store.selectedJob == nil || store.selectedJob?.status.isActive == true)
+        }
         CommandGroup(after: .pasteboard) {
             Button("Copy SVG") {
                 if let job = store.selectedJob { store.copy(job) }

@@ -37,7 +37,10 @@ final class ConversionJob: Identifiable {
     let id = UUID()
     let sourceURL: URL
     /// Write `<name>.svg` beside the source when done (Finder service).
-    let saveBesideSource: Bool
+    /// Cleared on regenerate, so a Finder-service image isn't saved again as `name 2.svg`.
+    var saveBesideSource: Bool
+    /// The style of the latest run, so the UI can offer to regenerate after the style changes.
+    var style: AppSettings.Style?
     var status: Status = .queued
     var rawOutput = ""
     var previewSVG: String?
@@ -70,9 +73,9 @@ final class ConversionStore {
     private(set) var jobs: [ConversionJob] = []
     var selectedJobID: ConversionJob.ID?
     var modelState: ModelState
-    var settings = AppSettings.load() {
+    var settings: AppSettings {
         didSet {
-            settings.save()
+            settings.save(to: defaults)
             if settings.precision != oldValue.precision || settings.modelPath != oldValue.modelPath {
                 engine = nil
                 refreshModelState()
@@ -80,6 +83,7 @@ final class ConversionStore {
         }
     }
 
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var engine: (any ConversionEngine)?
     @ObservationIgnored private let makeEngine: (URL, WeightPrecision) -> any ConversionEngine
     @ObservationIgnored private var worker: Task<Void, Never>?
@@ -89,11 +93,14 @@ final class ConversionStore {
 
     init(
         modelDirectory: URL? = nil,
+        defaults: UserDefaults = .standard,
         makeEngine: @escaping (URL, WeightPrecision) -> any ConversionEngine = {
             SVGConverter(modelDirectory: $0, precision: $1)
         }
     ) {
         self.makeEngine = makeEngine
+        self.defaults = defaults
+        self.settings = AppSettings.load(from: defaults)
         self.modelState = .missing
         if let modelDirectory {
             modelState = .ready(modelDirectory)
@@ -154,6 +161,25 @@ final class ConversionStore {
         current?.cancel()
     }
 
+    /// Converts a finished, failed or cancelled image again with the current settings,
+    /// replacing its previous result.
+    func regenerate(_ job: ConversionJob) {
+        guard !job.status.isActive, jobs.contains(where: { $0.id == job.id }) else { return }
+        job.status = .queued
+        job.saveBesideSource = false
+        job.style = nil
+        job.rawOutput = ""
+        job.previewSVG = nil
+        job.svg = nil
+        job.tokenCount = 0
+        job.tokensPerSecond = 0
+        job.startedAt = nil
+        job.finishedAt = nil
+        job.savedURL = nil
+        selectedJobID = job.id
+        startWorker()
+    }
+
     func remove(_ job: ConversionJob) {
         cancel(job)
         jobs.removeAll { $0.id == job.id }
@@ -189,6 +215,7 @@ final class ConversionStore {
         }
         job.status = .loadingModel
         job.startedAt = Date()
+        job.style = settings.style
         let options = settings.generationOptions
         let (events, continuation) = AsyncStream<ConversionProgress>.makeStream()
         let task = Task.detached {

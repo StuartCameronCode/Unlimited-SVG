@@ -31,10 +31,13 @@ struct FakeEngine: ConversionEngine {
 @MainActor
 final class ConversionStoreTests: XCTestCase {
     var folder: URL!
+    /// Keeps tests from changing the app's real preferences.
+    var defaults: UserDefaults!
 
     override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defaults = UserDefaults(suiteName: "ConversionStoreTests-\(UUID().uuidString)")
     }
 
     override func tearDown() async throws {
@@ -58,7 +61,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testIgnoresNonImages() throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = ConversionStore(modelDirectory: folder, defaults: defaults) { _, _ in FakeEngine() }
         let text = folder.appending(path: "notes.txt")
         try "hello".write(to: text, atomically: true, encoding: .utf8)
         XCTAssertTrue(store.enqueue([text]).isEmpty)
@@ -66,7 +69,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testConvertsQueueInOrder() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = ConversionStore(modelDirectory: folder, defaults: defaults) { _, _ in FakeEngine() }
         store.enqueue([try makeImage("a.png"), try makeImage("b.png")])
         try await waitUntilIdle(store)
         XCTAssertEqual(store.jobs.map(\.status), [.finished, .finished])
@@ -76,7 +79,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testServiceJobsSaveBesideTheSourceWithoutOverwriting() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = ConversionStore(modelDirectory: folder, defaults: defaults) { _, _ in FakeEngine() }
         let image = try makeImage("cat.png")
         try "existing".write(to: folder.appending(path: "cat.svg"), atomically: true, encoding: .utf8)
         store.enqueue([image], saveBesideSource: true)
@@ -88,7 +91,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testCancelStopsTheRunningJobAndSkipsQueued() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine(waitForCancel: true) }
+        let store = ConversionStore(modelDirectory: folder, defaults: defaults) { _, _ in FakeEngine(waitForCancel: true) }
         store.enqueue([try makeImage("a.png"), try makeImage("b.png")])
         for _ in 0 ..< 200 where store.jobs[0].status != .generating {
             try await Task.sleep(for: .milliseconds(10))
@@ -100,7 +103,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testFailsWithoutModel() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = ConversionStore(modelDirectory: folder, defaults: defaults) { _, _ in FakeEngine() }
         store.modelState = .missing
         store.enqueue([try makeImage("a.png")])
         try await waitUntilIdle(store)
@@ -115,6 +118,28 @@ final class ConversionStoreTests: XCTestCase {
         settings.save(to: defaults)
         XCTAssertEqual(AppSettings.load(from: defaults), settings)
         XCTAssertEqual(settings.generationOptions.temperature, 0.6)
+    }
+
+    func testRegenerateUsesTheCurrentStyleAndDoesNotResave() async throws {
+        let store = ConversionStore(modelDirectory: folder, defaults: defaults) { _, _ in FakeEngine() }
+        store.settings.style = .precise
+        store.enqueue([try makeImage("cat.png")], saveBesideSource: true)
+        try await waitUntilIdle(store)
+        let job = try XCTUnwrap(store.jobs.first)
+        XCTAssertEqual(job.style, .precise)
+        XCTAssertEqual(job.savedURL?.lastPathComponent, "cat.svg")
+
+        store.settings.style = .creative
+        store.regenerate(job)
+        XCTAssertEqual(job.status, .queued)
+        XCTAssertNil(job.svg)
+        try await waitUntilIdle(store)
+        XCTAssertEqual(store.jobs.count, 1)
+        XCTAssertEqual(job.status, .finished)
+        XCTAssertEqual(job.style, .creative)
+        XCTAssertNotNil(job.svg)
+        XCTAssertNil(job.savedURL)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "cat 2.svg").path))
     }
 
     func testDroppedImageDataGetsDistinctFiles() throws {

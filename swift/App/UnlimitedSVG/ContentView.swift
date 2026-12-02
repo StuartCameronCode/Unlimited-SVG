@@ -59,6 +59,8 @@ struct ContentView: View {
             .pickerStyle(.segmented)
             .help(store.settings.style.detail)
 
+            RegenerateButton()
+
             Toggle(isOn: $showSource) { Label("Source", systemImage: "chevron.left.forwardslash.chevron.right") }
                 .help("Show the SVG source")
             Button { if let job = store.selectedJob { store.copy(job) } } label: {
@@ -78,6 +80,26 @@ struct ContentView: View {
                 .help("Show \(saved.lastPathComponent) in Finder")
             }
         }
+    }
+}
+
+/// Converts the selected image again, e.g. after switching between Precise and Creative.
+/// Tinted when the current style differs from the one the shown SVG was made with.
+struct RegenerateButton: View {
+    @Environment(ConversionStore.self) private var store
+
+    var body: some View {
+        let job = store.selectedJob
+        let styleChanged = job?.style.map { $0 != store.settings.style } ?? false
+        Button { if let job { store.regenerate(job) } } label: {
+            Label("Regenerate", systemImage: "arrow.clockwise")
+        }
+        .foregroundStyle(styleChanged ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .disabled(job == nil || job?.status.isActive == true)
+        .help(
+            styleChanged
+                ? "Regenerate in \(store.settings.style.title) style (⌘R)"
+                : "Convert this image again (⌘R)")
     }
 }
 

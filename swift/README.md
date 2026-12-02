@@ -60,6 +60,9 @@ swift/scripts/install-app.sh   # builds Release, installs to ~/Applications, reg
   The original is on the left; the SVG draws itself on the right as it's generated.
 - Save (⌘S), copy (⇧⌘C) or show the source. Settings has the Precise/Creative style, token limit, precision
   and model folder.
+- **Regenerate** (↻ or ⌘R) converts the selected image again with the current settings, for example after
+  switching between Precise and Creative. The button is highlighted when the style has changed since the SVG
+  was made.
 - **Finder:** select images, right-click ▸ **Services ▸ Convert to SVG** (it can also appear at the top
   level of the menu, and in System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services). The app opens,
   converts each image and saves `<name>.svg` beside it, never overwriting, and sends a notification.
