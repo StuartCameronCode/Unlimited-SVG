@@ -28,6 +28,11 @@ struct SettingsView: View {
                     Text("4-bit decoder (least memory)").tag(WeightPrecision.decoder4bit)
                     Text("bfloat16 (lower fidelity)").tag(WeightPrecision.bfloat16)
                 }
+                Text(
+                    "Full precision reproduces the original model's output exactly, at about half the speed. Try it if a drawing comes out wrong."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 LabeledContent("Location") {
                     if case .ready(let url) = store.modelState {
                         Text(url.path(percentEncoded: false))

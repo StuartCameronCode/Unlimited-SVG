@@ -20,13 +20,17 @@ Partial `raw.txt` and `tokens.json` are written every 500 tokens and on Ctrl-C.
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
 from pathlib import Path
 from xml.etree import ElementTree
 
-import torch
+# MPS has no antialiased bicubic upsampling (used once, for the position tables): run it on CPU.
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
+import torch  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import decoder_step, encode_image, load_model, preprocess, prompt_embeddings  # noqa: E402
