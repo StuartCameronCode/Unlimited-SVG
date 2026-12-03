@@ -125,6 +125,61 @@ final class ConversionStoreTests: XCTestCase {
         XCTAssertEqual(settings.generationOptions.temperature, 0.6)
     }
 
+    func testSettingsFromBeforeTheTemperatureSliderStillLoad() throws {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let old = #"{"style":"creative","maxTokens":8000,"precision":"float32","modelPath":"/models/x"}"#
+        defaults.set(Data(old.utf8), forKey: AppSettings.key)
+        let settings = AppSettings.load(from: defaults)
+        XCTAssertEqual(settings.style, .creative)
+        XCTAssertEqual(settings.temperature, 0.6)
+        XCTAssertEqual(settings.maxTokens, 8000)
+        XCTAssertEqual(settings.precision, .float32)
+        XCTAssertEqual(settings.modelPath, "/models/x")
+    }
+
+    func testTemperatureSliderSetsCreativesTemperature() {
+        var settings = AppSettings()
+        XCTAssertEqual(settings.style, .precise)
+        settings.temperatureSetting = 0.33
+        XCTAssertEqual(settings.temperature, 0.35)
+        XCTAssertEqual(settings.style, .creative)
+        settings.style = .precise
+        XCTAssertEqual(settings.temperature, 0)
+        settings.style = .creative
+        XCTAssertEqual(settings.temperature, 0.35)
+        XCTAssertEqual(settings.variant.title, "Balanced · Creative 0.35")
+    }
+
+    func testTryAgainKeepsEachCreativeAttemptWithItsOwnSeed() async throws {
+        let log = OptionsLog()
+        let store = makeStore { _, _ in RecordingEngine(log: log) }
+        store.settings.style = .creative
+        store.enqueue([try makeImage("a.png")])
+        try await waitUntilIdle(store)
+        let first = try XCTUnwrap(store.selectedJob)
+        XCTAssertNotNil(first.seed)
+        XCTAssertTrue(store.canTryAgain)
+
+        store.tryAgain()
+        try await waitUntilIdle(store)
+        let second = try XCTUnwrap(store.selectedJob)
+        XCTAssertNotIdentical(second, first)
+        XCTAssertEqual(second.status, .finished)
+        XCTAssertEqual(store.attempts(of: second).map(\.id), [first.id, second.id])
+        XCTAssertEqual(log.options.map(\.seed), [first.seed, second.seed])
+        XCTAssertEqual(log.options.map(\.temperature), [0.6, 0.6])
+
+        // Precise would draw the same SVG again, so Try Again is off there.
+        store.settings.style = .precise
+        try await waitUntilIdle(store)
+        XCTAssertNil(store.selectedJob?.seed)
+        XCTAssertFalse(store.canTryAgain)
+
+        // Back in Creative, the latest attempt is shown.
+        store.settings.style = .creative
+        XCTAssertIdentical(store.selectedJob, second)
+    }
+
     func testDroppedImageDataGetsDistinctFiles() throws {
         let first = try DropLoader.writeTemporary(Data([1]), type: .png)
         let second = try DropLoader.writeTemporary(Data([2]), type: .png)
@@ -243,6 +298,23 @@ final class HangOnceEngine: ConversionEngine, @unchecked Sendable {
         calls += 1
         return try await FakeEngine(waitForCancel: calls == 1)
             .convert(imageURL: imageURL, options: options, progress: progress)
+    }
+}
+
+/// Records the options of every conversion.
+final class OptionsLog: @unchecked Sendable {
+    var options = [GenerationOptions]()
+}
+
+struct RecordingEngine: ConversionEngine {
+    let log: OptionsLog
+
+    func convert(
+        imageURL: URL, options: GenerationOptions,
+        progress: @escaping @Sendable (ConversionProgress) -> Void
+    ) async throws -> ConversionResult {
+        log.options.append(options)
+        return try await FakeEngine().convert(imageURL: imageURL, options: options, progress: progress)
     }
 }
 

@@ -81,6 +81,11 @@ struct AppCommands: Commands {
             Button("Open Image…") { Panels.openImages(into: store) }
                 .keyboardShortcut("o")
         }
+        CommandGroup(after: .newItem) {
+            Button("Try Again") { store.tryAgain() }
+                .keyboardShortcut("r")
+                .disabled(!store.canTryAgain)
+        }
         CommandGroup(replacing: .saveItem) {
             Button("Save SVG…") {
                 if let job = store.selectedJob { Panels.save(job, store: store) }

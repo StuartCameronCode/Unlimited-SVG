@@ -61,10 +61,15 @@ swift/scripts/install-app.sh   # builds Release, installs to ~/Applications, reg
 
 - Drop any image (PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, …) onto the window, paste one (⌘V) or open one (⌘O).
   The original is on the left; the SVG draws itself on the right as it's generated.
-- Save (⌘S), copy (⇧⌘C) or show the source. Settings has the Precise/Creative style, token limit, precision
-  and model folder.
+- Save (⌘S), copy (⇧⌘C) or show the source. Settings (the gear in the toolbar, or ⌘,) has the temperature
+  slider (0 is Precise; Creative uses the last value above 0, 0.6 by default), token limit, precision and
+  model folder.
+- **Try Again** (↻ in the toolbar, ⌘R) draws a Creative result again with a new random seed and keeps every
+  attempt; the status bar shows "Attempt 2 of 2 · seed 482913" and the Queue menu lists them all. Pass the
+  seed to the CLI's `--seed` to reproduce one. It's off for a finished Precise result, which is always the
+  same, and converts a failed or cancelled one again.
 - The toolbar has the precision (Balanced, Full precision, …) and the style. Each image keeps its SVG for every
-  precision and style you try: switching shows the one already made, or converts the image if there isn't
+  precision and temperature you try: switching shows the one already made, or converts the image if there isn't
   one yet, so you can flip between Balanced and Full precision to compare them. One model is loaded at a time,
   so a precision you haven't used yet takes a few seconds to load.
 - **Finder:** select images, right-click ▸ **Services ▸ Convert to SVG** (it can also appear at the top

@@ -38,8 +38,12 @@ final class ConversionJob: Identifiable {
     let sourceURL: URL
     /// Write `<name>.svg` beside the source when done (Finder service).
     let saveBesideSource: Bool
-    /// The precision and style this conversion runs with. An image can have one job per variant.
+    /// The precision and temperature this conversion runs with. An image keeps one result per
+    /// variant, plus every Creative attempt made with Try Again.
     let variant: ConversionVariant
+    /// The sampling seed. Random for each attempt above temperature 0, so it can be reproduced
+    /// with the CLI's `--seed`; nil at temperature 0, where the result is always the same.
+    let seed: UInt64?
     var status: Status = .queued
     var rawOutput = ""
     var previewSVG: String?
@@ -50,10 +54,11 @@ final class ConversionJob: Identifiable {
     var finishedAt: Date?
     var savedURL: URL?
 
-    init(sourceURL: URL, saveBesideSource: Bool, variant: ConversionVariant) {
+    init(sourceURL: URL, saveBesideSource: Bool, variant: ConversionVariant, seed: UInt64? = nil) {
         self.sourceURL = sourceURL
         self.saveBesideSource = saveBesideSource
         self.variant = variant
+        self.seed = variant.temperature > 0 ? (seed ?? UInt64.random(in: 1 ... 999_999)) : nil
     }
 
     var title: String { sourceURL.lastPathComponent }
@@ -164,6 +169,29 @@ final class ConversionStore {
         }
     }
 
+    /// Every attempt at `job`'s image and variant, oldest first.
+    func attempts(of job: ConversionJob) -> [ConversionJob] {
+        jobs.filter { $0.sourceURL == job.sourceURL && $0.variant == job.variant }
+    }
+
+    /// Whether Try Again applies to the selected job: a Creative result can be redrawn with a new
+    /// seed, and any failed or cancelled one converted again. Precise would only repeat itself.
+    var canTryAgain: Bool {
+        guard let job = selectedJob, !job.status.isActive else { return false }
+        return job.variant.temperature > 0 || job.status != .finished
+    }
+
+    /// Converts the selected image again with the same precision and temperature and a new seed.
+    /// A finished attempt is kept beside the new one; a failed or cancelled one is replaced.
+    func tryAgain() {
+        guard canTryAgain, let selected = selectedJob else { return }
+        if selected.status != .finished { jobs.removeAll { $0.id == selected.id } }
+        let job = ConversionJob(sourceURL: selected.sourceURL, saveBesideSource: false, variant: selected.variant)
+        jobs.append(job)
+        selectedJobID = job.id
+        startWorker()
+    }
+
     /// After the precision or style changes: show the selected image's result for the new variant,
     /// converting it only if there isn't one yet. Earlier results stay, so switching back is instant.
     private func showCurrentVariant() {
@@ -231,7 +259,7 @@ final class ConversionStore {
         }
         job.status = .loadingModel
         job.startedAt = Date()
-        let options = job.variant.generationOptions(maxTokens: settings.maxTokens)
+        let options = job.variant.generationOptions(maxTokens: settings.maxTokens, seed: job.seed)
         let (events, continuation) = AsyncStream<ConversionProgress>.makeStream()
         let task = Task.detached {
             defer { continuation.finish() }
@@ -341,16 +369,22 @@ final class ConversionStore {
     }
 }
 
-/// What a conversion's result depends on besides the image: weight precision and style.
+/// What a conversion's result depends on besides the image (and, above temperature 0, the seed).
 struct ConversionVariant: Hashable, Codable {
     var precision: WeightPrecision
-    var style: AppSettings.Style
+    var temperature: Float
 
-    func generationOptions(maxTokens: Int) -> GenerationOptions {
-        GenerationOptions(temperature: style.temperature, maxTokens: maxTokens)
+    var style: AppSettings.Style { temperature > 0 ? .creative : .precise }
+
+    func generationOptions(maxTokens: Int, seed: UInt64? = nil) -> GenerationOptions {
+        GenerationOptions(temperature: temperature, maxTokens: maxTokens, seed: seed)
     }
 
-    var title: String { "\(precision.title) · \(style.title)" }
+    var title: String {
+        temperature > 0
+            ? "\(precision.title) · Creative \(AppSettings.format(temperature))"
+            : "\(precision.title) · Precise"
+    }
 }
 
 extension WeightPrecision {
@@ -387,29 +421,89 @@ struct AppSettings: Equatable, Codable {
         case creative
         var id: String { rawValue }
         var title: String { self == .precise ? "Precise" : "Creative" }
-        var detail: String {
-            self == .precise
-                ? "Temperature 0. Best for diagrams, logos, charts and CAD."
-                : "Temperature 0.6. Better for photos and natural scenes."
-        }
-        var temperature: Float { self == .precise ? 0 : 0.6 }
     }
 
-    var style: Style = .precise
+    static let defaultCreativeTemperature: Float = 0.6
+
+    /// 0 is Precise; anything above is Creative.
+    var temperature: Float = 0
+    /// The temperature Creative uses, kept while Precise is chosen.
+    var creativeTemperature: Float = Self.defaultCreativeTemperature
     var maxTokens = ModelConstants.defaultMaxTokens
     var precision: WeightPrecision = .recommended
     var modelPath: String?
+
+    init() {}
+
+    /// The toolbar's Precise/Creative switch: Creative brings back the last Creative temperature.
+    var style: Style {
+        get { temperature > 0 ? .creative : .precise }
+        set { temperature = newValue == .precise ? 0 : creativeTemperature }
+    }
+
+    /// The Settings slider, 0–1 in steps of 0.05. Above 0 it also becomes Creative's temperature.
+    var temperatureSetting: Float {
+        get { temperature }
+        set {
+            let rounded = Self.round(newValue)
+            temperature = rounded
+            if rounded > 0 { creativeTemperature = rounded }
+        }
+    }
+
+    var styleDetail: String {
+        temperature > 0
+            ? "Temperature \(Self.format(temperature)). Better for photos and natural scenes; Try Again draws another."
+            : "Temperature 0. Best for diagrams, logos, charts and CAD."
+    }
 
     var generationOptions: GenerationOptions {
         variant.generationOptions(maxTokens: maxTokens)
     }
 
     var variant: ConversionVariant {
-        get { ConversionVariant(precision: precision, style: style) }
+        get { ConversionVariant(precision: precision, temperature: temperature) }
         set {
             precision = newValue.precision
-            style = newValue.style
+            temperatureSetting = newValue.temperature
         }
+    }
+
+    static func round(_ value: Float) -> Float {
+        (min(max(value, 0), 1) * 20).rounded() / 20
+    }
+
+    static func format(_ value: Float) -> String {
+        Double(value).formatted(.number.precision(.fractionLength(1 ... 2)))
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case temperature, creativeTemperature, maxTokens, precision, modelPath
+        case style  // before the temperature slider: "precise" or "creative" (0.6)
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = AppSettings()
+        creativeTemperature =
+            try container.decodeIfPresent(Float.self, forKey: .creativeTemperature) ?? defaults.creativeTemperature
+        if let temperature = try container.decodeIfPresent(Float.self, forKey: .temperature) {
+            self.temperature = temperature
+        } else if try container.decodeIfPresent(Style.self, forKey: .style) == .creative {
+            temperature = creativeTemperature
+        }
+        maxTokens = try container.decodeIfPresent(Int.self, forKey: .maxTokens) ?? defaults.maxTokens
+        precision = (try? container.decodeIfPresent(WeightPrecision.self, forKey: .precision)) ?? defaults.precision
+        modelPath = try container.decodeIfPresent(String.self, forKey: .modelPath)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(temperature, forKey: .temperature)
+        try container.encode(creativeTemperature, forKey: .creativeTemperature)
+        try container.encode(maxTokens, forKey: .maxTokens)
+        try container.encode(precision, forKey: .precision)
+        try container.encodeIfPresent(modelPath, forKey: .modelPath)
     }
 
     static let key = "AppSettings"
