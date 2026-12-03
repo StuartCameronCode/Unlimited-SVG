@@ -13,6 +13,8 @@ public struct ConversionResult: Sendable {
     /// Extracted, well-formed SVG, or nil if the output had none.
     public var svg: String?
     public var rawOutput: String
+    /// Generated token ids, without the end-of-sequence token.
+    public var tokenIds: [Int]
     public var tokenCount: Int
     public var stopReason: StopReason
     public var encodeSeconds: Double
@@ -20,11 +22,13 @@ public struct ConversionResult: Sendable {
     public var extractionError: String?
 
     public init(
-        svg: String?, rawOutput: String, tokenCount: Int, stopReason: StopReason,
-        encodeSeconds: Double = 0, generateSeconds: Double = 0, extractionError: String? = nil
+        svg: String?, rawOutput: String, tokenIds: [Int] = [], tokenCount: Int,
+        stopReason: StopReason, encodeSeconds: Double = 0, generateSeconds: Double = 0,
+        extractionError: String? = nil
     ) {
         self.svg = svg
         self.rawOutput = rawOutput
+        self.tokenIds = tokenIds
         self.tokenCount = tokenCount
         self.stopReason = stopReason
         self.encodeSeconds = encodeSeconds
@@ -99,11 +103,13 @@ public actor SVGConverter {
         let generateStart = Date()
         var raw = ""
         var count = 0
+        var tokenIds = [Int]()
         var lastReport = Date.distantPast
         var pending = ""
         let generator = SVGTokenGenerator(model: model, tokenizer: tokenizer)
-        let reason = generator.generate(embeddings: embeddings, options: options) { _, delta in
+        let reason = generator.generate(embeddings: embeddings, options: options) { token, delta in
             count += 1
+            tokenIds.append(token)
             raw += delta
             pending += delta
             let now = Date()
@@ -133,7 +139,7 @@ public actor SVGConverter {
             extractionError = error.localizedDescription
         }
         return ConversionResult(
-            svg: svg, rawOutput: raw, tokenCount: count, stopReason: reason,
+            svg: svg, rawOutput: raw, tokenIds: tokenIds, tokenCount: count, stopReason: reason,
             encodeSeconds: encodeSeconds, generateSeconds: generateSeconds,
             extractionError: extractionError)
     }
