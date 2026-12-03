@@ -53,6 +53,12 @@ struct ContentView: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
             @Bindable var store = store
+            Picker("Precision", selection: $store.settings.precision) {
+                ForEach(WeightPrecision.appChoices, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .help("\(store.settings.precision.detail) Switching keeps each result, so you can compare them.")
             Picker("Style", selection: $store.settings.style) {
                 ForEach(AppSettings.Style.allCases) { Text($0.title).tag($0) }
             }
@@ -88,9 +94,9 @@ struct QueueMenu: View {
         Menu {
             ForEach(store.jobs) { job in
                 Button {
-                    store.selectedJobID = job.id
+                    store.select(job)
                 } label: {
-                    Label(job.title, systemImage: job.status.symbol)
+                    Label("\(job.title) — \(job.variant.title)", systemImage: job.status.symbol)
                 }
             }
             Divider()
@@ -222,6 +228,8 @@ struct StatusBar: View {
                 Text(job.status.label)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                Text(job.variant.title)
+                    .foregroundStyle(.secondary)
                 if job.tokenCount > 0 {
                     Text("\(job.tokenCount) tokens · \(job.tokensPerSecond, specifier: "%.0f") tok/s")
                         .monospacedDigit()

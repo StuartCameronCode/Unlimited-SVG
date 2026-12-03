@@ -22,14 +22,10 @@ struct SettingsView: View {
             }
             Section("Model") {
                 Picker("Precision", selection: $store.settings.precision) {
-                    Text("Balanced (recommended)").tag(WeightPrecision.float32Vision)
-                    Text("Full precision (most memory)").tag(WeightPrecision.float32)
-                    Text("8-bit decoder (less memory)").tag(WeightPrecision.decoder8bit)
-                    Text("4-bit decoder (least memory)").tag(WeightPrecision.decoder4bit)
-                    Text("bfloat16 (lower fidelity)").tag(WeightPrecision.bfloat16)
+                    ForEach(WeightPrecision.appChoices, id: \.self) { Text($0.title).tag($0) }
                 }
                 Text(
-                    "Full precision reproduces the original model's output exactly, at about half the speed. Try it if a drawing comes out wrong."
+                    "\(store.settings.precision.detail) Also in the toolbar: each image keeps its SVG for every precision and style you try, so you can switch back and forth."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)

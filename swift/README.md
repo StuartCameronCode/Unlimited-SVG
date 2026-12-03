@@ -63,6 +63,10 @@ swift/scripts/install-app.sh   # builds Release, installs to ~/Applications, reg
   The original is on the left; the SVG draws itself on the right as it's generated.
 - Save (⌘S), copy (⇧⌘C) or show the source. Settings has the Precise/Creative style, token limit, precision
   and model folder.
+- The toolbar has the precision (Balanced, Full precision, …) and the style. Each image keeps its SVG for every
+  precision and style you try: switching shows the one already made, or converts the image if there isn't
+  one yet, so you can flip between Balanced and Full precision to compare them. One model is loaded at a time,
+  so a precision you haven't used yet takes a few seconds to load.
 - **Finder:** select images, right-click ▸ **Services ▸ Convert to SVG** (it can also appear at the top
   level of the menu, and in System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services). The app opens,
   converts each image and saves `<name>.svg` beside it, never overwriting, and sends a notification.
@@ -129,7 +133,7 @@ in a burning room), `float32Vision` departs from the reference at token 55 (the 
 and ends with stray dashed strokes and a missing window frame (SSIM against the original 0.37, against
 0.44 for the reference). All-bfloat16 loops until the 30,000-token limit without closing the SVG. The
 official model run in bfloat16 on CUDA also changes that first colour, so an early difference in bfloat16
-is expected; when a drawing looks wrong, try `float32` ("Full precision" in the app's Settings).
+is expected; when a drawing looks wrong, try `float32` ("Full precision" in the app's toolbar).
 
 | `--precision` | Vision | Decoder | Logo result | Speed (M4 Pro) | Peak memory |
 | --- | --- | --- | --- | --- | --- |

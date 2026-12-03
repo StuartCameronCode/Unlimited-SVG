@@ -38,6 +38,8 @@ final class ConversionJob: Identifiable {
     let sourceURL: URL
     /// Write `<name>.svg` beside the source when done (Finder service).
     let saveBesideSource: Bool
+    /// The precision and style this conversion runs with. An image can have one job per variant.
+    let variant: ConversionVariant
     var status: Status = .queued
     var rawOutput = ""
     var previewSVG: String?
@@ -48,9 +50,10 @@ final class ConversionJob: Identifiable {
     var finishedAt: Date?
     var savedURL: URL?
 
-    init(sourceURL: URL, saveBesideSource: Bool) {
+    init(sourceURL: URL, saveBesideSource: Bool, variant: ConversionVariant) {
         self.sourceURL = sourceURL
         self.saveBesideSource = saveBesideSource
+        self.variant = variant
     }
 
     var title: String { sourceURL.lastPathComponent }
@@ -70,17 +73,20 @@ final class ConversionStore {
     private(set) var jobs: [ConversionJob] = []
     var selectedJobID: ConversionJob.ID?
     var modelState: ModelState
-    var settings = AppSettings.load() {
+    var settings: AppSettings {
         didSet {
-            settings.save()
-            if settings.precision != oldValue.precision || settings.modelPath != oldValue.modelPath {
+            settings.save(to: defaults)
+            if settings.modelPath != oldValue.modelPath {
                 engine = nil
                 refreshModelState()
             }
+            if settings.variant != oldValue.variant { showCurrentVariant() }
         }
     }
 
-    @ObservationIgnored private var engine: (any ConversionEngine)?
+    @ObservationIgnored private let defaults: UserDefaults
+    /// One model is loaded at a time; a job with another precision replaces it.
+    @ObservationIgnored private var engine: (precision: WeightPrecision, engine: any ConversionEngine)?
     @ObservationIgnored private let makeEngine: (URL, WeightPrecision) -> any ConversionEngine
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var current: Task<ConversionResult, Error>?
@@ -88,11 +94,13 @@ final class ConversionStore {
     @ObservationIgnored var previewInterval: TimeInterval = 0.4
 
     init(
-        modelDirectory: URL? = nil,
+        modelDirectory: URL? = nil, defaults: UserDefaults = .standard,
         makeEngine: @escaping (URL, WeightPrecision) -> any ConversionEngine = {
             SVGConverter(modelDirectory: $0, precision: $1)
         }
     ) {
+        self.defaults = defaults
+        self.settings = AppSettings.load(from: defaults)
         self.makeEngine = makeEngine
         self.modelState = .missing
         if let modelDirectory {
@@ -131,14 +139,47 @@ final class ConversionStore {
     /// Adds image files to the queue and starts processing. Returns the jobs added.
     @discardableResult
     func enqueue(_ urls: [URL], saveBesideSource: Bool = false) -> [ConversionJob] {
+        let variant = settings.variant
         let added = urls.filter(Self.isImage).map {
-            ConversionJob(sourceURL: $0, saveBesideSource: saveBesideSource)
+            ConversionJob(sourceURL: $0, saveBesideSource: saveBesideSource, variant: variant)
         }
         guard !added.isEmpty else { return [] }
         jobs.append(contentsOf: added)
         selectedJobID = added.first?.id
         startWorker()
         return added
+    }
+
+    /// Shows `job` and sets the toolbar's precision and style to the ones it was made with.
+    func select(_ job: ConversionJob) {
+        selectedJobID = job.id
+        settings.variant = job.variant
+    }
+
+    /// The selected image's result for `variant`, if it has one that is done or on its way.
+    func job(for sourceURL: URL, variant: ConversionVariant) -> ConversionJob? {
+        jobs.last {
+            $0.sourceURL == sourceURL && $0.variant == variant
+                && ($0.status.isActive || $0.status == .finished)
+        }
+    }
+
+    /// After the precision or style changes: show the selected image's result for the new variant,
+    /// converting it only if there isn't one yet. Earlier results stay, so switching back is instant.
+    private func showCurrentVariant() {
+        guard let selected = selectedJob else { return }
+        let variant = settings.variant
+        guard selected.variant != variant else { return }
+        if let existing = job(for: selected.sourceURL, variant: variant) {
+            selectedJobID = existing.id
+            return
+        }
+        // A failed or cancelled attempt at this variant is replaced by a new one.
+        jobs.removeAll { $0.sourceURL == selected.sourceURL && $0.variant == variant }
+        let job = ConversionJob(sourceURL: selected.sourceURL, saveBesideSource: false, variant: variant)
+        jobs.append(job)
+        selectedJobID = job.id
+        startWorker()
     }
 
     func cancel(_ job: ConversionJob) {
@@ -173,23 +214,24 @@ final class ConversionStore {
         }
     }
 
-    private func engineForRun() -> (any ConversionEngine)? {
-        if let engine { return engine }
+    private func engineForRun(precision: WeightPrecision) -> (any ConversionEngine)? {
+        if let engine, engine.precision == precision { return engine.engine }
         guard case .ready(let directory) = modelState else { return nil }
-        let engine = makeEngine(directory, settings.precision)
-        self.engine = engine
-        return engine
+        engine = nil  // release the other precision's weights first
+        let made = makeEngine(directory, precision)
+        engine = (precision, made)
+        return made
     }
 
     private func run(_ job: ConversionJob) async {
-        guard let engine = engineForRun() else {
+        guard let engine = engineForRun(precision: job.variant.precision) else {
             job.status = .failed("The model isn't installed. Download it from the main window.")
             onFinished(job)
             return
         }
         job.status = .loadingModel
         job.startedAt = Date()
-        let options = settings.generationOptions
+        let options = job.variant.generationOptions(maxTokens: settings.maxTokens)
         let (events, continuation) = AsyncStream<ConversionProgress>.makeStream()
         let task = Task.detached {
             defer { continuation.finish() }
@@ -299,6 +341,45 @@ final class ConversionStore {
     }
 }
 
+/// What a conversion's result depends on besides the image: weight precision and style.
+struct ConversionVariant: Hashable, Codable {
+    var precision: WeightPrecision
+    var style: AppSettings.Style
+
+    func generationOptions(maxTokens: Int) -> GenerationOptions {
+        GenerationOptions(temperature: style.temperature, maxTokens: maxTokens)
+    }
+
+    var title: String { "\(precision.title) · \(style.title)" }
+}
+
+extension WeightPrecision {
+    var title: String {
+        switch self {
+        case .float32Vision: return "Balanced"
+        case .float32: return "Full precision"
+        case .decoder8bit: return "8-bit decoder"
+        case .decoder4bit: return "4-bit decoder"
+        case .bfloat16: return "bfloat16"
+        case .float32Decoder: return "Float32 decoder"
+        }
+    }
+
+    /// The precisions the app offers, best trade-off first.
+    static let appChoices: [WeightPrecision] = [.float32Vision, .float32, .decoder8bit, .decoder4bit, .bfloat16]
+
+    var detail: String {
+        switch self {
+        case .float32Vision: return "Float32 vision, bfloat16 decoder. Fast; usually close to the original model."
+        case .float32: return "Matches the original model exactly. About half the speed, ~15 GB."
+        case .decoder8bit: return "Less memory; lower fidelity."
+        case .decoder4bit: return "Least memory; lowest fidelity."
+        case .bfloat16: return "Everything in bfloat16. Lower fidelity; long outputs can loop."
+        case .float32Decoder: return "bfloat16 vision, float32 decoder. For comparison only."
+        }
+    }
+}
+
 /// User preferences, stored in UserDefaults.
 struct AppSettings: Equatable, Codable {
     enum Style: String, Codable, CaseIterable, Identifiable {
@@ -320,7 +401,15 @@ struct AppSettings: Equatable, Codable {
     var modelPath: String?
 
     var generationOptions: GenerationOptions {
-        GenerationOptions(temperature: style.temperature, maxTokens: maxTokens)
+        variant.generationOptions(maxTokens: maxTokens)
+    }
+
+    var variant: ConversionVariant {
+        get { ConversionVariant(precision: precision, style: style) }
+        set {
+            precision = newValue.precision
+            style = newValue.style
+        }
     }
 
     static let key = "AppSettings"

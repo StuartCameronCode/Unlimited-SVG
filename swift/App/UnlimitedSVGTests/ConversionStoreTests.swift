@@ -50,6 +50,14 @@ final class ConversionStoreTests: XCTestCase {
         return url
     }
 
+    /// A store with its own UserDefaults, so tests never touch the app's real settings.
+    func makeStore(
+        _ makeEngine: @escaping (URL, WeightPrecision) -> any ConversionEngine
+    ) -> ConversionStore {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        return ConversionStore(modelDirectory: folder, defaults: defaults, makeEngine: makeEngine)
+    }
+
     func waitUntilIdle(_ store: ConversionStore) async throws {
         for _ in 0 ..< 300 where store.isBusy {
             try await Task.sleep(for: .milliseconds(10))
@@ -58,7 +66,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testIgnoresNonImages() throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = makeStore { _, _ in FakeEngine() }
         let text = folder.appending(path: "notes.txt")
         try "hello".write(to: text, atomically: true, encoding: .utf8)
         XCTAssertTrue(store.enqueue([text]).isEmpty)
@@ -66,7 +74,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testConvertsQueueInOrder() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = makeStore { _, _ in FakeEngine() }
         store.enqueue([try makeImage("a.png"), try makeImage("b.png")])
         try await waitUntilIdle(store)
         XCTAssertEqual(store.jobs.map(\.status), [.finished, .finished])
@@ -76,7 +84,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testServiceJobsSaveBesideTheSourceWithoutOverwriting() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = makeStore { _, _ in FakeEngine() }
         let image = try makeImage("cat.png")
         try "existing".write(to: folder.appending(path: "cat.svg"), atomically: true, encoding: .utf8)
         store.enqueue([image], saveBesideSource: true)
@@ -88,7 +96,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testCancelStopsTheRunningJobAndSkipsQueued() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine(waitForCancel: true) }
+        let store = makeStore { _, _ in FakeEngine(waitForCancel: true) }
         store.enqueue([try makeImage("a.png"), try makeImage("b.png")])
         for _ in 0 ..< 200 where store.jobs[0].status != .generating {
             try await Task.sleep(for: .milliseconds(10))
@@ -100,7 +108,7 @@ final class ConversionStoreTests: XCTestCase {
     }
 
     func testFailsWithoutModel() async throws {
-        let store = ConversionStore(modelDirectory: folder) { _, _ in FakeEngine() }
+        let store = makeStore { _, _ in FakeEngine() }
         store.modelState = .missing
         store.enqueue([try makeImage("a.png")])
         try await waitUntilIdle(store)
@@ -128,4 +136,117 @@ final class ConversionStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: first), Data([1]))
         XCTAssertEqual(try Data(contentsOf: second), Data([2]))
     }
+
+    func testSwitchingPrecisionKeepsEachResult() async throws {
+        let made = EngineLog()
+        let store = makeStore { _, precision in
+            made.precisions.append(precision)
+            return FakeEngine(chunks: ["<svg xmlns=\"http://www.w3.org/2000/svg\">", "<desc>\(precision.rawValue)</desc>", "</svg>"])
+        }
+        store.settings.precision = .float32Vision
+        store.enqueue([try makeImage("a.png")])
+        try await waitUntilIdle(store)
+        let balanced = try XCTUnwrap(store.selectedJob)
+        XCTAssertEqual(balanced.variant.precision, .float32Vision)
+
+        // Switching converts the selected image again with the new precision, keeping the first result.
+        store.settings.precision = .float32
+        try await waitUntilIdle(store)
+        let full = try XCTUnwrap(store.selectedJob)
+        XCTAssertNotIdentical(full, balanced)
+        XCTAssertEqual(full.sourceURL, balanced.sourceURL)
+        XCTAssertEqual(full.variant.precision, .float32)
+        XCTAssertEqual(full.status, .finished)
+        XCTAssertTrue(full.svg?.contains("float32</desc>") ?? false)
+        XCTAssertEqual(store.jobs.count, 2)
+        XCTAssertEqual(made.precisions, [.float32Vision, .float32])
+
+        // Switching back shows the kept result without converting or loading anything.
+        store.settings.precision = .float32Vision
+        XCTAssertIdentical(store.selectedJob, balanced)
+        XCTAssertFalse(store.isBusy)
+        store.settings.precision = .float32
+        XCTAssertIdentical(store.selectedJob, full)
+        XCTAssertEqual(store.jobs.count, 2)
+        XCTAssertEqual(made.precisions, [.float32Vision, .float32])
+    }
+
+    func testSwitchingStyleKeepsEachResult() async throws {
+        let store = makeStore { _, _ in FakeEngine() }
+        store.settings.style = .precise
+        store.enqueue([try makeImage("a.png")])
+        try await waitUntilIdle(store)
+        let precise = try XCTUnwrap(store.selectedJob)
+
+        store.settings.style = .creative
+        try await waitUntilIdle(store)
+        let creative = try XCTUnwrap(store.selectedJob)
+        XCTAssertNotIdentical(creative, precise)
+        XCTAssertEqual(creative.variant.style, .creative)
+
+        store.settings.style = .precise
+        XCTAssertIdentical(store.selectedJob, precise)
+        XCTAssertEqual(store.jobs.count, 2)
+    }
+
+    func testSelectingAJobShowsItsVariantInTheToolbar() async throws {
+        let store = makeStore { _, _ in FakeEngine() }
+        store.settings.precision = .float32Vision
+        store.enqueue([try makeImage("a.png")])
+        try await waitUntilIdle(store)
+        let balanced = try XCTUnwrap(store.selectedJob)
+        store.settings.precision = .float32
+        try await waitUntilIdle(store)
+
+        store.select(balanced)
+        XCTAssertIdentical(store.selectedJob, balanced)
+        XCTAssertEqual(store.settings.precision, .float32Vision)
+        XCTAssertEqual(store.jobs.count, 2)
+    }
+
+    func testACancelledVariantIsConvertedAgainWhenSwitchedTo() async throws {
+        let made = EngineLog()
+        let store = makeStore { _, precision in
+            made.precisions.append(precision)
+            // The first full-precision conversion hangs until cancelled; the retry finishes.
+            return precision == .float32 ? HangOnceEngine() : FakeEngine()
+        }
+        store.settings.precision = .float32Vision
+        store.enqueue([try makeImage("a.png")])
+        try await waitUntilIdle(store)
+
+        store.settings.precision = .float32
+        for _ in 0 ..< 200 where store.selectedJob?.status != .generating {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        store.cancelAll()
+        try await waitUntilIdle(store)
+        XCTAssertEqual(store.selectedJob?.status, .cancelled)
+
+        store.settings.precision = .float32Vision
+        store.settings.precision = .float32
+        try await waitUntilIdle(store)
+        XCTAssertEqual(store.selectedJob?.status, .finished)
+        XCTAssertEqual(store.jobs.filter { $0.variant.precision == .float32 }.count, 1)
+        XCTAssertEqual(made.precisions, [.float32Vision, .float32])
+    }
+}
+
+/// Hangs on its first conversion until cancelled, then behaves like `FakeEngine`.
+final class HangOnceEngine: ConversionEngine, @unchecked Sendable {
+    private var calls = 0
+
+    func convert(
+        imageURL: URL, options: GenerationOptions,
+        progress: @escaping @Sendable (ConversionProgress) -> Void
+    ) async throws -> ConversionResult {
+        calls += 1
+        return try await FakeEngine(waitForCancel: calls == 1)
+            .convert(imageURL: imageURL, options: options, progress: progress)
+    }
+}
+
+/// Records which precisions the store asked for engines with.
+final class EngineLog: @unchecked Sendable {
+    var precisions = [WeightPrecision]()
 }
