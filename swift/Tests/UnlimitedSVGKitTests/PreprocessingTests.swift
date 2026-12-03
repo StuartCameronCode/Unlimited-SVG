@@ -119,8 +119,45 @@ final class PreprocessingTests: XCTestCase {
         XCTAssertEqual(rotated.height, 640)
     }
 
+    /// Animated GIFs use their first frame, like Pillow's `Image.open`, and transparent palette
+    /// entries flatten onto white like the README's `flatten_alpha`.
+    func testAnimatedGIFUsesFirstFrameAndFlattensTransparency() throws {
+        // 4 × 1: red, green, blue, transparent. The second frame is solid yellow.
+        let first: [UInt8] = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 0, 0, 0, 0]
+        let second: [UInt8] = Array(repeating: [255, 255, 0, 255], count: 4).flatMap { $0 }
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).gif")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, 2, nil))
+        let frame = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.1]] as CFDictionary
+        for pixels in [first, second] {
+            let image = try XCTUnwrap(makeRGBACGImage(pixels, width: 4, height: 1))
+            CGImageDestinationAddImage(destination, image, frame)
+        }
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetCount(source), 2)
+        let loaded = try ImagePreprocessor.load(url: url)
+        XCTAssertEqual(loaded.width, 4)
+        XCTAssertEqual(loaded.height, 1)
+        XCTAssertTrue(loaded.hasAlpha)
+        XCTAssertEqual(
+            ImagePreprocessor.flattenedRGB(loaded),
+            [255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
+    }
+
     func testRejectsNonImages() {
         XCTAssertThrowsError(try ImagePreprocessor.load(data: Data("not an image".utf8)))
+    }
+
+    private func makeRGBACGImage(_ pixels: [UInt8], width: Int, height: Int) -> CGImage? {
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+            bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
     private func makeCGImage(_ image: RGBAImage) -> CGImage? {

@@ -39,13 +39,16 @@ xcodebuild build -scheme unlimited-svg -destination 'platform=macOS' \
 
 ```text
 unlimited-svg <image>... [-o out.svg | -o folder/] [--model DIR] [--download]
-              [--temperature T] [--max-tokens N]
+              [--temperature T] [--seed N] [--max-tokens N]
               [--precision float32Vision|float32|bfloat16|decoder8bit|decoder4bit]
-              [--raw raw.txt] [--quiet]
+              [--raw raw.txt] [--tokens tokens.json] [--quiet]
 ```
 
 By default each SVG is written beside its image as `<name>.svg` (`<name> 2.svg` and so on if it exists). The
 SVG streams to stderr while it's generated.
+
+`--tokens` writes the generated token ids, stop reason and timings as JSON, in the same shape as the PyTorch
+reference runner's `tokens.json` (see [Comparing with the PyTorch model](#comparing-with-the-pytorch-model)).
 
 Temperature follows the main README: keep `0` (the default) for diagrams, logos, charts and CAD; try `0.5–0.8`
 for photos.
@@ -58,8 +61,17 @@ swift/scripts/install-app.sh   # builds Release, installs to ~/Applications, reg
 
 - Drop any image (PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP, …) onto the window, paste one (⌘V) or open one (⌘O).
   The original is on the left; the SVG draws itself on the right as it's generated.
-- Save (⌘S), copy (⇧⌘C) or show the source. Settings has the Precise/Creative style, token limit, precision
-  and model folder.
+- Save (⌘S), copy (⇧⌘C) or show the source. Settings (the gear in the toolbar, or ⌘,) has the temperature
+  slider (0 is Precise; Creative uses the last value above 0, 0.6 by default), token limit, precision and
+  model folder.
+- **Try Again** (↻ in the toolbar, ⌘R) draws a Creative result again with a new random seed and keeps every
+  attempt; the status bar shows "Attempt 2 of 2 · seed 482913" and the Queue menu lists them all. Pass the
+  seed to the CLI's `--seed` to reproduce one. It's off for a finished Precise result, which is always the
+  same, and converts a failed or cancelled one again.
+- The toolbar has the precision (Balanced, Full precision, …) and the style. Each image keeps its SVG for every
+  precision and temperature you try: switching shows the one already made, or converts the image if there isn't
+  one yet, so you can flip between Balanced and Full precision to compare them. One model is loaded at a time,
+  so a precision you haven't used yet takes a few seconds to load.
 - **Finder:** select images, right-click ▸ **Services ▸ Convert to SVG** (it can also appear at the top
   level of the menu, and in System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services). The app opens,
   converts each image and saves `<name>.svg` beside it, never overwriting, and sends a notification.
@@ -110,7 +122,8 @@ uv pip install --python ~/.cache/unlimited-svg/ref-venv/bin/python torch==2.6.0 
   1,024-row chunks, so the full 12 × 16384² bias is never materialised.
 - In float32, the SAM, CLIP and projector outputs are within about 1e-5 relative error of PyTorch, the
   prefill top-10 and first 64 greedy tokens match exactly, and a complete 1,823-token logo SVG is
-  byte-identical to the PyTorch output.
+  byte-identical to the PyTorch output. So is a 5,427-token SVG of a 498 × 280 animated cartoon GIF
+  (frame 0), checked with the tools below.
 
 ### Precision
 
@@ -120,6 +133,13 @@ degrades into 11,285 tokens of overdrawn paths that lose the "ERNIE" wordmark. T
 `float32Vision`, keeps the vision encoder in float32 and the decoder in bfloat16. It reproduces the
 reference drawing (1,836 tokens against the reference's 1,823) at bfloat16 decoding speed.
 
+The bfloat16 decoder still changes the drawing on busier images. On a 498 × 280 cartoon (a dog at a table
+in a burning room), `float32Vision` departs from the reference at token 55 (the first gradient colour)
+and ends with stray dashed strokes and a missing window frame (SSIM against the original 0.37, against
+0.44 for the reference). All-bfloat16 loops until the 30,000-token limit without closing the SVG. The
+official model run in bfloat16 on CUDA also changes that first colour, so an early difference in bfloat16
+is expected; when a drawing looks wrong, try `float32` ("Full precision" in the app's toolbar).
+
 | `--precision` | Vision | Decoder | Logo result | Speed (M4 Pro) | Peak memory |
 | --- | --- | --- | --- | --- | --- |
 | `float32Vision` (default) | float32 | bfloat16 | matches reference | ~155 tok/s | ~10 GB |
@@ -128,6 +148,27 @@ reference drawing (1,836 tokens against the reference's 1,823) at bfloat16 decod
 | `decoder8bit`, `decoder4bit` | float32 | quantised | not measured | — | less |
 
 Encoding an image takes about 2 s in a Release build.
+
+### Comparing with the PyTorch model
+
+`tools/reference/run_reference.py` converts an image with the official PyTorch code on CPU or MPS (the
+README's `infer()` needs CUDA), and `tools/compare/compare_runs.py` compares runs: where their tokens first
+differ, each SVG rendered with `rsvg-convert` (Homebrew `librsvg`), and how close each render is to the
+original (mean absolute error and SSIM), in `report.md` and a side-by-side `comparison.html`.
+
+```bash
+PY=~/.cache/unlimited-svg/ref-venv/bin/python   # the venv from "Tests" below
+MODEL=~/.cache/unlimited-svg/Unlimited-SVG
+$PY tools/reference/run_reference.py image.png --model $MODEL --out runs/pytorch-fp32   # ~10 tok/s on CPU
+# the CLI built as in "Building", with -configuration Release
+swift/.build/xcode/Build/Products/Release/unlimited-svg image.png --precision float32 -q \
+  -o runs/swift-fp32/output.svg --raw runs/swift-fp32/raw.txt --tokens runs/swift-fp32/tokens.json
+$PY tools/compare/compare_runs.py image.png runs/pytorch-fp32 runs/swift-fp32 --out comparison \
+  --tokenizer $MODEL/tokenizer.json
+```
+
+`run_reference.py --device mps --dtype bfloat16` is the closest local stand-in for the README's CUDA
+bfloat16 run.
 
 ### Known model limitation
 

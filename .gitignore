@@ -42,3 +42,6 @@ swift/.swiftpm/
 DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# Coverage profiles written by test runs
+*.profraw

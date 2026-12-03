@@ -53,11 +53,22 @@ struct ContentView: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
             @Bindable var store = store
+            Picker("Precision", selection: $store.settings.precision) {
+                ForEach(WeightPrecision.appChoices, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .help("\(store.settings.precision.detail) Switching keeps each result, so you can compare them.")
             Picker("Style", selection: $store.settings.style) {
                 ForEach(AppSettings.Style.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            .help(store.settings.style.detail)
+            .help(store.settings.styleDetail)
+            Button { store.tryAgain() } label: {
+                Label("Try Again", systemImage: "arrow.clockwise")
+            }
+            .disabled(!store.canTryAgain)
+            .help(tryAgainHelp)
 
             Toggle(isOn: $showSource) { Label("Source", systemImage: "chevron.left.forwardslash.chevron.right") }
                 .help("Show the SVG source")
@@ -77,7 +88,19 @@ struct ContentView: View {
                 }
                 .help("Show \(saved.lastPathComponent) in Finder")
             }
+            SettingsLink { Label("Settings", systemImage: "gearshape") }
+                .help("Settings: temperature, token limit, model (⌘,)")
         }
+    }
+
+    private var tryAgainHelp: String {
+        guard let job = store.selectedJob else { return "Try again with a new seed (⌘R)" }
+        if job.status.isActive { return "Wait for this conversion to finish, or cancel it." }
+        if job.status != .finished { return "Convert again (⌘R)." }
+        if job.variant.temperature == 0 {
+            return "Precise gives the same SVG every time. Choose Creative to try different drawings."
+        }
+        return "Try again with a new seed (⌘R). Earlier attempts are kept."
     }
 }
 
@@ -88,9 +111,9 @@ struct QueueMenu: View {
         Menu {
             ForEach(store.jobs) { job in
                 Button {
-                    store.selectedJobID = job.id
+                    store.select(job)
                 } label: {
-                    Label(job.title, systemImage: job.status.symbol)
+                    Label(job.menuTitle, systemImage: job.status.symbol)
                 }
             }
             Divider()
@@ -100,6 +123,13 @@ struct QueueMenu: View {
             Label("Queue (\(store.jobs.count))", systemImage: "list.bullet")
         }
         .help("Images in this session")
+    }
+}
+
+extension ConversionJob {
+    var menuTitle: String {
+        let seedText = seed.map { " · seed \($0)" } ?? ""
+        return "\(title) — \(variant.title)\(seedText)"
     }
 }
 
@@ -222,6 +252,16 @@ struct StatusBar: View {
                 Text(job.status.label)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                Text(job.variant.title)
+                    .foregroundStyle(.secondary)
+                if let seed = job.seed {
+                    let attempts = store.attempts(of: job)
+                    let number = (attempts.firstIndex { $0.id == job.id } ?? 0) + 1
+                    Text("Attempt \(number) of \(attempts.count) · seed \(String(seed))")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
                 if job.tokenCount > 0 {
                     Text("\(job.tokenCount) tokens · \(job.tokensPerSecond, specifier: "%.0f") tok/s")
                         .monospacedDigit()

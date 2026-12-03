@@ -14,8 +14,11 @@ let usage = """
       --download             Download baidu/Unlimited-SVG (~6.7 GB) if it isn't found.
       --temperature T        0 = greedy (default). 0.5–0.8 suits photos.
       --max-tokens N         Default 30000.
+      --seed N               Random seed for sampling (temperature > 0).
       --precision P          float32Vision (default), float32, bfloat16, decoder8bit, decoder4bit.
       --raw PATH             Also write the raw model output.
+      --tokens PATH          Also write the token ids, stop reason and timings as JSON
+                             (compare with tools/compare/compare_runs.py).
       -q, --quiet            Don't stream the SVG to stderr.
     """
 
@@ -27,6 +30,7 @@ struct Options {
     var generation = GenerationOptions()
     var precision = WeightPrecision.recommended
     var raw: URL?
+    var tokens: URL?
     var quiet = false
 }
 
@@ -56,10 +60,14 @@ func parse() -> Options {
         case "--max-tokens":
             guard let n = Int(value(arg)), n > 0 else { fail("bad max tokens") }
             options.generation.maxTokens = n
+        case "--seed":
+            guard let n = UInt64(value(arg)) else { fail("bad seed") }
+            options.generation.seed = n
         case "--precision":
             guard let p = WeightPrecision(rawValue: value(arg)) else { fail("bad precision") }
             options.precision = p
         case "--raw": options.raw = URL(filePath: value(arg))
+        case "--tokens": options.tokens = URL(filePath: value(arg))
         case "-q", "--quiet": options.quiet = true
         default:
             if arg.hasPrefix("-") { fail("unknown option \(arg)") }
@@ -121,6 +129,11 @@ for input in options.inputs {
             }
         }
         if let raw = options.raw { try result.rawOutput.write(to: raw, atomically: true, encoding: .utf8) }
+        if let tokens = options.tokens {
+            let record = ConversionRecord(
+                result: result, precision: options.precision, options: options.generation)
+            try record.jsonData().write(to: tokens, options: .atomic)
+        }
         let summary = String(
             format: "\n%@: %d tokens, encode %.1fs, generate %.1fs (%.1f tok/s), stop: %@, peak %.1f GB\n",
             input.lastPathComponent, result.tokenCount, result.encodeSeconds, result.generateSeconds,
