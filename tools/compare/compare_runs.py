@@ -173,8 +173,12 @@ def main():
         decode = lambda ids: tokenizer.decode(ids, skip_special_tokens=False)  # noqa: E731
 
     with_tokens = [run for run in runs if "info" in run]
-    reference = next((run for run in with_tokens if run["name"] == args.reference),
-                     with_tokens[0] if with_tokens else None)
+    if args.reference:
+        reference = next((run for run in with_tokens if run["name"] == args.reference), None)
+        if reference is None:
+            parser.error(f"--reference {args.reference}: no run of that name with tokens.json")
+    else:
+        reference = with_tokens[0] if with_tokens else None
 
     for run in runs:
         if run["svg"] is not None:

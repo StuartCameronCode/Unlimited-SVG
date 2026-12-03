@@ -70,8 +70,10 @@ def main():
     dtype = DTYPES[args.dtype]
     generator = None
     if args.temperature > 0:
+        if args.seed is None:
+            args.seed = 0  # recorded in tokens.json, so the run can be repeated
         generator = torch.Generator(device="cpu")
-        generator.manual_seed(args.seed if args.seed is not None else 0)
+        generator.manual_seed(args.seed)
 
     load_start = time.time()
     model, tokenizer, _ = load_model(str(args.model), dtype=dtype)
